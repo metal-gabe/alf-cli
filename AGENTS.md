@@ -21,10 +21,10 @@ This file provides guidance to AI coding assistants when working with code in th
 - `src/tui/` — Terminal UI implementation:
   - `mod.rs` — TUI run loop (config and entry loading, terminal setup/teardown, event loop, `ALF_OUTPUT`).
   - `app.rs` — Application state facade over `state/`.
-  - `state/` — State modules: `data`, `filter`, `input`, `navigation`, `scroll`, `search`, `ui`.
-  - `ui/` — UI rendering: `header`, `search`, `footer`, `help`, `components`, and `body/` (`list`, `description`, `script`).
+  - `state/` — State modules: `data`, `filter` (entry type and source file filters, grouping, sorting), `input`, `navigation`, `scroll`, `search`, `source_picker`, `ui`.
+  - `ui/` — UI rendering: `header`, `search`, `footer`, `help`, `source_picker` (`s` / `Shift-S` source file modal), `components`, and `body/` (`list`, `description`, `script`).
   - `events.rs` — Event polling with crossterm.
-  - `keybinds/` — Vim-style keybinding handlers (`normal`, `search`, `help`, `global`).
+  - `keybinds/` — Vim-style keybinding handlers (`normal`, `search`, `help`, `source_picker`, `global`).
   - `syntax.rs` — Shell syntax highlighting with syntect.
   - `themes.rs` — 8 predefined color themes.
   - `mock.rs` — Mock alias/function data; nothing at runtime uses it.

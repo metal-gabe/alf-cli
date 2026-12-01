@@ -68,6 +68,8 @@ pub fn handle_normal_mode(
 
       KeyCode::Char('c') => app.cycle_parse_comments(),
 
+      KeyCode::Char('s') => app.open_source_picker(),
+
       KeyCode::Char('1') => app.set_filter(EntryFilter::Aliases),
       KeyCode::Char('2') => app.set_filter(EntryFilter::Functions),
       KeyCode::Char('3') => app.set_filter(EntryFilter::All),

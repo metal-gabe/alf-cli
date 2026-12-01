@@ -1,5 +1,7 @@
 //! Entry filtering, grouping, and sorting
 
+use std::path::PathBuf;
+
 use super::data::EntryData;
 use crate::models::EntryType;
 
@@ -43,6 +45,8 @@ pub struct FilterState {
    group_mode: GroupMode,
    /// Current sort order
    sort_order: SortOrder,
+   /// Source files that entries must come from, or empty for all files
+   source_files: Vec<PathBuf>,
 }
 
 impl Default for FilterState {
@@ -51,6 +55,7 @@ impl Default for FilterState {
          filter: EntryFilter::All,
          group_mode: GroupMode::Aliases,
          sort_order: SortOrder::Ascending,
+         source_files: Vec::new(),
       }
    }
 }
@@ -74,6 +79,19 @@ impl FilterState {
    /// Get the current sort order
    pub fn sort_order(&self) -> SortOrder {
       self.sort_order
+   }
+
+   /// Get the source file filter (empty for all files)
+   pub fn source_files(&self) -> &[PathBuf] {
+      &self.source_files
+   }
+
+   /// Set the source file filter, or empty to show entries from all files
+   pub fn set_source_files(
+      &mut self,
+      source_files: Vec<PathBuf>,
+   ) {
+      self.source_files = source_files;
    }
 
    /// Cycle the entry type filter (forward)
@@ -141,6 +159,7 @@ impl FilterState {
          .iter()
          .enumerate()
          .filter(|(_, entry)| self.does_match_filter(entry))
+         .filter(|(_, entry)| self.does_match_source(entry))
          .filter(|(_, entry)| self.does_match_search(entry, &query))
          .map(|(idx, _)| idx)
          .collect();
@@ -158,6 +177,14 @@ impl FilterState {
          EntryFilter::Aliases => entry.entry_type == EntryType::Alias,
          EntryFilter::Functions => entry.entry_type == EntryType::Function,
       }
+   }
+
+   /// Check if entry comes from one of the source files in the filter
+   fn does_match_source(
+      &self,
+      entry: &crate::models::AliasEntry,
+   ) -> bool {
+      self.source_files.is_empty() || self.source_files.contains(&entry.source_file)
    }
 
    /// Check if entry matches search query

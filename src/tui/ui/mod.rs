@@ -12,6 +12,7 @@ mod footer;
 mod header;
 mod help;
 mod search;
+mod source_picker;
 
 use ratatui::layout::{Constraint, Direction, Layout};
 use ratatui::style::{Modifier, Style, Stylize};
@@ -39,9 +40,13 @@ pub use footer::draw_footer;
 pub use header::draw_header;
 pub use help::draw_help_modal;
 pub use search::draw_search_bar;
+pub use source_picker::draw_source_picker_modal;
 
 /// Columns between the search bar\'s left edge and its text: one for the border and one for padding
 const SEARCH_CURSOR_OFFSET: u16 = 2;
+
+/// Columns between the source picker query line's left edge and its text: the `> ` prompt
+const SOURCE_PICKER_CURSOR_OFFSET: u16 = 2;
 
 /// Draw the complete TUI interface
 pub fn draw(
@@ -67,7 +72,13 @@ pub fn draw(
       draw_help_modal(frame, app, &theme);
    }
 
-   if app.input_mode() == InputMode::Search && !app.is_help_visible() {
+   if app.is_source_picker_visible() && !app.is_help_visible() {
+      let query_area = draw_source_picker_modal(frame, app, &theme);
+      frame.set_cursor_position((
+         query_area.x + SOURCE_PICKER_CURSOR_OFFSET + app.source_picker().cursor_position() as u16,
+         query_area.y,
+      ));
+   } else if app.input_mode() == InputMode::Search && !app.is_help_visible() {
       frame.set_cursor_position((
          outer_chunks[1].x + SEARCH_CURSOR_OFFSET + app.cursor_position() as u16,
          outer_chunks[1].y + 1,
