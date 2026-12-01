@@ -1,5 +1,7 @@
 //! Application state management for the TUI.
 
+use std::path::PathBuf;
+
 use super::themes::Theme;
 use crate::config::ParseComments;
 use crate::models::AliasEntry;
@@ -26,7 +28,7 @@ enum RunState {
 
 use super::state::{
    EntryData, EntryFilter, FilterState, GroupMode, InputMode, InputState, NavigationState, Panel, ScrollManager,
-   SearchState, SortOrder, UiState,
+   SearchState, SortOrder, SourcePickerState, UiState,
 };
 
 /// Main application state
@@ -49,6 +51,8 @@ pub struct App {
    run_state: RunState,
    /// When the description panel is shown
    parse_comments: ParseComments,
+   /// Source file picker modal state
+   source_picker: SourcePickerState,
 }
 
 impl App {
@@ -67,6 +71,7 @@ impl App {
          theme,
          run_state: RunState::Running,
          parse_comments: ParseComments::default(),
+         source_picker: SourcePickerState::default(),
       };
 
       app.update_visible_entries();
@@ -295,6 +300,97 @@ impl App {
    ) {
       self.filter.set_filter(filter);
       self.update_visible_entries();
+   }
+
+   /// Get the source file filter (empty for all files)
+   pub fn source_files(&self) -> &[PathBuf] {
+      self.filter.source_files()
+   }
+
+   /// Get the source picker state
+   pub fn source_picker(&self) -> &SourcePickerState {
+      &self.source_picker
+   }
+
+   /// Get show source picker flag
+   pub fn is_source_picker_visible(&self) -> bool {
+      self.source_picker.is_visible()
+   }
+
+   /// Open the source picker modal
+   pub fn open_source_picker(&mut self) {
+      self.input.clear_pending_key();
+      let sources = self.distinct_sources();
+      self.source_picker.open(sources, self.filter.source_files());
+   }
+
+   /// Close the source picker modal without changing the source filter
+   pub fn close_source_picker(&mut self) {
+      self.source_picker.close();
+   }
+
+   /// Apply the marked source files, or the selected row when none are marked, as the source filter and close the modal
+   pub fn apply_source_picker(&mut self) {
+      if let Some(source_files) = self.source_picker.chosen_sources() {
+         self.filter.set_source_files(source_files);
+         self.update_visible_entries();
+      }
+      self.source_picker.close();
+   }
+
+   /// Toggle the mark on the selected source picker row
+   pub fn source_picker_toggle_mark(&mut self) {
+      self.source_picker.toggle_mark();
+   }
+
+   /// Insert a character into the source picker query
+   pub fn source_picker_insert_char(
+      &mut self,
+      c: char,
+   ) {
+      self.source_picker.insert_char(c);
+   }
+
+   /// Delete the character before the cursor in the source picker query
+   pub fn source_picker_delete_char(&mut self) {
+      self.source_picker.delete_char();
+   }
+
+   /// Clear the source picker query
+   pub fn source_picker_clear_query(&mut self) {
+      self.source_picker.clear_query();
+   }
+
+   /// Move the source picker selection up by one row
+   pub fn source_picker_move_up(&mut self) {
+      self.source_picker.move_up();
+   }
+
+   /// Move the source picker selection down by one row
+   pub fn source_picker_move_down(&mut self) {
+      self.source_picker.move_down();
+   }
+
+   /// Jump the source picker selection to the top of the list
+   pub fn source_picker_move_top(&mut self) {
+      self.source_picker.move_top();
+   }
+
+   /// Jump the source picker selection to the bottom of the list
+   pub fn source_picker_move_bottom(&mut self) {
+      self.source_picker.move_bottom();
+   }
+
+   /// Distinct source files of all entries with their entry counts, in first-seen order
+   fn distinct_sources(&self) -> Vec<(PathBuf, usize)> {
+      let mut sources: Vec<(PathBuf, usize)> = Vec::new();
+      for entry in self.data.entries() {
+         match sources.iter_mut().find(|(path, _)| path == &entry.source_file) {
+            Some((_, count)) => *count += 1,
+            None => sources.push((entry.source_file.clone(), 1)),
+         }
+      }
+      sources
    }
 
    /// Enter search mode

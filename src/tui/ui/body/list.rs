@@ -23,7 +23,13 @@ pub fn draw_entry_list(
    area: Rect,
 ) {
    let is_active = app.active_panel() == Panel::List;
-   let entries_title = format!("[ Entries ({}) ]", app.visible_indices().len());
+   let entries_title = match app.source_files() {
+      [] => format!("[ Entries ({}) ]", app.visible_indices().len()),
+      [source_file] => format!("[ Entries ({}) · {} ]", app.visible_indices().len(), source_file_name(source_file)),
+      [source_file, rest @ ..] => {
+         format!("[ Entries ({}) · {} +{} ]", app.visible_indices().len(), source_file_name(source_file), rest.len())
+      },
+   };
    let block = panel_block(&entries_title, is_active, &app.filter(), theme);
 
    if app.visible_indices().is_empty() && !app.search_query().is_empty() {
@@ -127,4 +133,9 @@ pub fn draw_entry_list(
    }
 
    frame.render_stateful_widget(list, chunks[2], &mut list_state);
+}
+
+/// File name of a source file for the panel title
+fn source_file_name(source_file: &std::path::Path) -> std::borrow::Cow<'_, str> {
+   source_file.file_name().map_or_else(|| source_file.to_string_lossy(), |name| name.to_string_lossy())
 }
